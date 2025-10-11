@@ -133,16 +133,18 @@ class QuantizerBase:
             return module
         memo.add(module_name)
 
-        if qconfig := qconfig_mapping.query_qconfig(name=module_name, module=module):
-            if hasattr(module, 'quantize'):
-                return module.quantize(module, module_name, qconfig)
+        # for no torch.fx module, define quantize fn recursively
+        if hasattr(module, "quantize"):
+            # quantize maybe class function, pass current module
+            return module.quantize(module, module_name, qconfig_mapping)
+        elif qconfig := qconfig_mapping.query_qconfig(name=module_name, module=module):
             return self.quantize_func_mapping[type(module)](module, module_name, qconfig)
 
         for name, child in module.named_children():
             submodule_name = (f"{module_name}." if module_name else "") + name
             new_child = self.quantize_module(child, submodule_name, qconfig_mapping, memo)
             if new_child is not child:
-                _set_submodule(module, name, new_child)
+                setattr(module, name, new_child)
         return module
 
     def legalize_fx(self, module: nn.Module, concrete_args=None):

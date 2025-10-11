@@ -5,13 +5,14 @@ from torch.ao.quantization import FakeQuantize
 
 from .qconfig_mapping import QconfigMapping
 
+
 def _set_submodule(
-        parent_module: nn.Module, target: str, module: nn.Module, strict: bool = False
-    ) -> None:
-        """
+    parent_module: nn.Module, target: str, module: nn.Module, strict: bool = False
+) -> None:
+      """
         reference to https://github.com/pytorch/pytorch/blob/de8d81275a3799fae09d5907cb984c71a9b7fe50/torch/nn/modules/module.py
         """
-        if target == "":
+       if target == "":
             raise ValueError("Cannot set the submodule without a target name!")
 
         atoms: list[str] = target.split(".")
@@ -34,6 +35,7 @@ def _set_submodule(
             if not isinstance(mod, torch.nn.Module):
                 raise AttributeError("`" + atoms[-1] + "` is not an nn.Module")
         setattr(parent, atoms[-1], module)
+
 
 def _trace_module(module: nn.Module, tracer: Tracer, concrete_args=None):
     graph = tracer.trace(module, concrete_args)
@@ -217,10 +219,8 @@ class QuantizerBase:
                         self.quant_max,
                     )
                 return X
-        # modules = list(module.named_modules())
+
         for name, m in module.named_modules():
             if isinstance(m, FakeQuantize):
-                # setattr(module, name, _FakeQuantize(m))
                 _set_submodule(module, name, _FakeQuantize(m))
         return module
-

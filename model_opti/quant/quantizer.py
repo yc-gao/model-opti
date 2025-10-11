@@ -6,6 +6,37 @@ from torch.ao.quantization import FakeQuantize
 from .qconfig_mapping import QconfigMapping
 
 
+def _set_submodule(
+    parent_module: nn.Module, target: str, module: nn.Module, strict: bool = False
+) -> None:
+    """
+    reference to https://github.com/pytorch/pytorch/blob/de8d81275a3799fae09d5907cb984c71a9b7fe50/torch/nn/modules/module.py
+    """
+    if target == "":
+        raise ValueError("Cannot set the submodule without a target name!")
+
+    atoms: list[str] = target.split(".")
+    if not isinstance(module, torch.nn.Module):
+        raise ValueError(
+            "`" + "module" + f"` is not an nn.Module, found {type(module)}"
+        )
+    if len(atoms) == 1:
+        parent: torch.nn.Module = parent_module
+    else:
+        parent_key = ".".join(atoms[:-1])
+        parent = parent_module.get_submodule(parent_key)
+
+    if strict and not hasattr(parent, atoms[-1]):
+        raise AttributeError(
+            parent._get_name() + " has no attribute `" + atoms[-1] + "`"
+        )
+    if hasattr(parent, atoms[-1]):
+        mod = getattr(parent, atoms[-1])
+        if not isinstance(mod, torch.nn.Module):
+            raise AttributeError("`" + atoms[-1] + "` is not an nn.Module")
+    setattr(parent, atoms[-1], module)
+
+
 def _trace_module(module: nn.Module, tracer: Tracer, concrete_args=None):
     graph = tracer.trace(module, concrete_args)
     name = (
@@ -111,7 +142,7 @@ class QuantizerBase:
             submodule_name = (f"{module_name}." if module_name else "") + name
             new_child = self.quantize_module(child, submodule_name, qconfig_mapping, memo)
             if new_child is not child:
-                module.set_submodule(name, new_child)
+                _set_submodule(module, name, new_child)
         return module
 
     def legalize_fx(self, module: nn.Module, concrete_args=None):
@@ -191,5 +222,5 @@ class QuantizerBase:
 
         for name, m in module.named_modules():
             if isinstance(m, FakeQuantize):
-                module.set_submodule(name, _FakeQuantize(m))
+                _set_submodule(module, name, _FakeQuantize(m))
         return module

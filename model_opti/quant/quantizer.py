@@ -1,40 +1,8 @@
-import torch
 import torch.nn as nn
 from torch.fx import Tracer, GraphModule
-from torch.ao.quantization import FakeQuantize
 
 from .qconfig_mapping import QconfigMapping
-
-
-def _set_submodule(
-    parent_module: nn.Module, target: str, module: nn.Module, strict: bool = False
-) -> None:
-    """
-    reference to https://github.com/pytorch/pytorch/blob/de8d81275a3799fae09d5907cb984c71a9b7fe50/torch/nn/modules/module.py
-    """
-    if target == "":
-        raise ValueError("Cannot set the submodule without a target name!")
-
-    atoms: list[str] = target.split(".")
-    if not isinstance(module, torch.nn.Module):
-        raise ValueError(
-            "`" + "module" + f"` is not an nn.Module, found {type(module)}"
-        )
-    if len(atoms) == 1:
-        parent: torch.nn.Module = parent_module
-    else:
-        parent_key = ".".join(atoms[:-1])
-        parent = parent_module.get_submodule(parent_key)
-
-    if strict and not hasattr(parent, atoms[-1]):
-        raise AttributeError(
-            parent._get_name() + " has no attribute `" + atoms[-1] + "`"
-        )
-    if hasattr(parent, atoms[-1]):
-        mod = getattr(parent, atoms[-1])
-        if not isinstance(mod, torch.nn.Module):
-            raise AttributeError("`" + atoms[-1] + "` is not an nn.Module")
-    setattr(parent, atoms[-1], module)
+from .fake_quantize import FakeQuantize
 
 
 def _trace_module(module: nn.Module, tracer: Tracer, concrete_args=None):
@@ -100,16 +68,9 @@ def _eliminate_redundant_fq(gm: GraphModule):
             else:
                 fq_union_set[node] = node
 
-    fq_set_mapping = {}
     for k, v in fq_union_set.items():
-        if k not in fq_set_mapping:
-            fq_set_mapping[k] = []
-        fq_set_mapping[k].append(v)
-
-    for fqs in fq_set_mapping.values():
-        leading_fq = fqs[0]
-        for fq in fqs[1:]:
-            fq.replace_all_uses_with(leading_fq)
+        if k is not v:
+            k.replace_all_uses_with(v)
 
     gm.graph.eliminate_dead_code()
     gm.graph.lint()
@@ -127,7 +88,7 @@ class QuantizerBase:
         nn.ConvTranspose3d: _quantize_linearlike_module,
     }
 
-    def quantize_module(self, module: nn.Module, module_name: str, qconfig_mapping, memo=None):
+    def quantize_module(self, qconfig_mapping, module: nn.Module, module_name: str = "", memo=None):
         memo = memo or set()
         if module_name in memo:
             return module
@@ -136,38 +97,27 @@ class QuantizerBase:
         # for no torch.fx module, define quantize fn recursively
         if hasattr(module, "quantize"):
             # quantize maybe class function, pass current module
-            return module.quantize(module, module_name, qconfig_mapping)
+            return module.quantize(qconfig_mapping, module, module_name, memo)
         elif qconfig := qconfig_mapping.query_qconfig(name=module_name, module=module):
             return self.quantize_func_mapping[type(module)](module, module_name, qconfig)
 
         for name, child in module.named_children():
             submodule_name = (f"{module_name}." if module_name else "") + name
-            new_child = self.quantize_module(child, submodule_name, qconfig_mapping, memo)
+            new_child = self.quantize_module(
+                qconfig_mapping, child, submodule_name, memo)
             if new_child is not child:
                 setattr(module, name, new_child)
         return module
 
-    def legalize_fx(self, module: nn.Module, concrete_args=None):
+    def trace_fx(self, module: nn.Module, concrete_args=None):
         class QuantTracer(Tracer):
             def is_leaf_module(self, module: nn.Module, module_qualified_name: str):
                 if isinstance(module, FakeQuantize):
                     return True
                 return super().is_leaf_module(module, module_qualified_name)
+        return _trace_module(module, QuantTracer(), concrete_args)
 
-        gm = _trace_module(module, QuantTracer(), concrete_args)
-
-        gm = _eliminate_redundant_fq(gm)
-        return gm
-
-    def quantize_fx(self, module: nn.Module, qconfig_mapping, concrete_args=None):
-        class QuantTracer(Tracer):
-            def is_leaf_module(self, module: nn.Module, module_qualified_name: str):
-                if isinstance(module, FakeQuantize):
-                    return True
-                return super().is_leaf_module(module, module_qualified_name)
-
-        gm = _trace_module(module, QuantTracer(), concrete_args)
-
+    def quantize_fx(self, qconfig_mapping, gm: GraphModule):
         for node in gm.graph.nodes:
             if node.op == 'call_function':
                 if qconfig := qconfig_mapping.query_qconfig(name=node.name, node=node):
@@ -177,52 +127,22 @@ class QuantizerBase:
         gm.graph.lint()
         return GraphModule(gm, gm.graph)
 
+    def legalize_fx(self, gm: GraphModule):
+        gm = _eliminate_redundant_fq(gm)
+        return gm
+
     def quantize(self, module: nn.Module, qconfig_mapping: QconfigMapping, *, fx_quant=True, concrete_args=None):
-        module = self.quantize_module(module, "", qconfig_mapping)
+        module = self.quantize_module(qconfig_mapping, module)
 
         if fx_quant:
-            module = self.quantize_fx(module, qconfig_mapping, concrete_args)
-            module = self.legalize_fx(module, concrete_args)
+            module = self.trace_fx(module, concrete_args)
+            module = self.quantize_fx(qconfig_mapping, module)
+            module = self.legalize_fx(module)
 
         return module
 
     def convert(self, module: nn.Module):
-        class _FakeQuantize(nn.Module):
-            def __init__(self, fq) -> None:
-                super().__init__()
-
-                self.is_per_channel = fq.is_per_channel
-                self.scale, self.zero_point = fq.scale, fq.zero_point
-                self.ch_axis = fq.ch_axis if hasattr(fq, 'ch_axis') else -1
-                self.quant_min = fq.activation_post_process.quant_min
-                self.quant_max = fq.activation_post_process.quant_max
-
-                self.fake_quant_enabled = fq.fake_quant_enabled[0].item() == 1
-
-            def forward(self, X):
-                if not self.fake_quant_enabled:
-                    return X
-
-                if self.is_per_channel:
-                    X = torch.fake_quantize_per_channel_affine(
-                        X,
-                        self.scale,
-                        self.zero_point,
-                        self.ch_axis,
-                        self.quant_min,
-                        self.quant_max,
-                    )
-                else:
-                    X = torch.fake_quantize_per_tensor_affine(
-                        X,
-                        self.scale,
-                        self.zero_point,
-                        self.quant_min,
-                        self.quant_max,
-                    )
-                return X
-
-        for name, m in module.named_modules():
+        for m in module.modules():
             if isinstance(m, FakeQuantize):
-                _set_submodule(module, name, _FakeQuantize(m))
+                m.disable_observer()
         return module

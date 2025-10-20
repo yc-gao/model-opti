@@ -1,7 +1,8 @@
 import itertools
 
 import torch.nn as nn
-from torch.ao.quantization import FakeQuantize
+
+from .fake_quantize import FakeQuantize
 
 
 class _FakeQuantizeGroup:
@@ -51,7 +52,7 @@ def _wrap_module_inputs(data):
 def graphwise_analysis(module: nn.Module, metric, calib_dataloader=[], val_dataloader=[], transform=lambda x: x):
     fqs = _FakeQuantizeGroup([
         m for m in module.modules()
-        if isinstance(m, FakeQuantize) and m.fake_quant_enabled[0] == 1
+        if isinstance(m, FakeQuantize) and m.fake_quant_enabled and m.observer_enabled
     ])
     fq_groups = {
         k: _FakeQuantizeGroup(tuple(v))

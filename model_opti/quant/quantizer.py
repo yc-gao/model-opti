@@ -1,40 +1,8 @@
-import torch
 import torch.nn as nn
 from torch.fx import Tracer, GraphModule
 
 from .qconfig_mapping import QconfigMapping
 from .fake_quantize import FakeQuantize
-
-
-def _set_submodule(
-    parent_module: nn.Module, target: str, module: nn.Module, strict: bool = False
-) -> None:
-    """
-    reference to https://github.com/pytorch/pytorch/blob/de8d81275a3799fae09d5907cb984c71a9b7fe50/torch/nn/modules/module.py
-    """
-    if target == "":
-        raise ValueError("Cannot set the submodule without a target name!")
-
-    atoms: list[str] = target.split(".")
-    if not isinstance(module, torch.nn.Module):
-        raise ValueError(
-            "`" + "module" + f"` is not an nn.Module, found {type(module)}"
-        )
-    if len(atoms) == 1:
-        parent: torch.nn.Module = parent_module
-    else:
-        parent_key = ".".join(atoms[:-1])
-        parent = parent_module.get_submodule(parent_key)
-
-    if strict and not hasattr(parent, atoms[-1]):
-        raise AttributeError(
-            parent._get_name() + " has no attribute `" + atoms[-1] + "`"
-        )
-    if hasattr(parent, atoms[-1]):
-        mod = getattr(parent, atoms[-1])
-        if not isinstance(mod, torch.nn.Module):
-            raise AttributeError("`" + atoms[-1] + "` is not an nn.Module")
-    setattr(parent, atoms[-1], module)
 
 
 def _trace_module(module: nn.Module, tracer: Tracer, concrete_args=None):

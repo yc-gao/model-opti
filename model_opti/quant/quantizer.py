@@ -1,9 +1,9 @@
 import torch
 import torch.nn as nn
 from torch.fx import Tracer, GraphModule
-from torch.ao.quantization import FakeQuantize
 
 from .qconfig_mapping import QconfigMapping
+from .fake_quantize import FakeQuantize
 
 
 def _set_submodule(
@@ -187,42 +187,7 @@ class QuantizerBase:
         return module
 
     def convert(self, module: nn.Module):
-        class _FakeQuantize(nn.Module):
-            def __init__(self, fq) -> None:
-                super().__init__()
-
-                self.is_per_channel = fq.is_per_channel
-                self.scale, self.zero_point = fq.scale, fq.zero_point
-                self.ch_axis = fq.ch_axis if hasattr(fq, 'ch_axis') else -1
-                self.quant_min = fq.activation_post_process.quant_min
-                self.quant_max = fq.activation_post_process.quant_max
-
-                self.fake_quant_enabled = fq.fake_quant_enabled[0].item() == 1
-
-            def forward(self, X):
-                if not self.fake_quant_enabled:
-                    return X
-
-                if self.is_per_channel:
-                    X = torch.fake_quantize_per_channel_affine(
-                        X,
-                        self.scale,
-                        self.zero_point,
-                        self.ch_axis,
-                        self.quant_min,
-                        self.quant_max,
-                    )
-                else:
-                    X = torch.fake_quantize_per_tensor_affine(
-                        X,
-                        self.scale,
-                        self.zero_point,
-                        self.quant_min,
-                        self.quant_max,
-                    )
-                return X
-
-        for name, m in module.named_modules():
+        for m in module.modules():
             if isinstance(m, FakeQuantize):
-                _set_submodule(module, name, _FakeQuantize(m))
+                m.disable_observer()
         return module

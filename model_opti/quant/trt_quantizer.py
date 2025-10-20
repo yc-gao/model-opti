@@ -1,9 +1,10 @@
 import torch
 import torch.nn as nn
-from torch.ao.quantization import FakeQuantize, MinMaxObserver, PerChannelMinMaxObserver
+from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 
 from .quantizer import QuantizerBase
 from .qconfig_mapping import QconfigMapping
+from .fake_quantize import FakeQuantize
 
 
 class TrtQuantizer(QuantizerBase):

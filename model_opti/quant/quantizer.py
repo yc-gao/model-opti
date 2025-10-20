@@ -88,7 +88,7 @@ class QuantizerBase:
         nn.ConvTranspose3d: _quantize_linearlike_module,
     }
 
-    def quantize_module(self, module: nn.Module, module_name: str, qconfig_mapping, memo=None):
+    def quantize_module(self, qconfig_mapping, module: nn.Module, module_name: str = "", memo=None):
         memo = memo or set()
         if module_name in memo:
             return module
@@ -97,38 +97,27 @@ class QuantizerBase:
         # for no torch.fx module, define quantize fn recursively
         if hasattr(module, "quantize"):
             # quantize maybe class function, pass current module
-            return module.quantize(module, module_name, qconfig_mapping)
+            return module.quantize(qconfig_mapping, module, module_name, memo)
         elif qconfig := qconfig_mapping.query_qconfig(name=module_name, module=module):
             return self.quantize_func_mapping[type(module)](module, module_name, qconfig)
 
         for name, child in module.named_children():
             submodule_name = (f"{module_name}." if module_name else "") + name
-            new_child = self.quantize_module(child, submodule_name, qconfig_mapping, memo)
+            new_child = self.quantize_module(
+                qconfig_mapping, child, submodule_name, memo)
             if new_child is not child:
                 setattr(module, name, new_child)
         return module
 
-    def legalize_fx(self, module: nn.Module, concrete_args=None):
+    def trace_fx(self, module: nn.Module, concrete_args=None):
         class QuantTracer(Tracer):
             def is_leaf_module(self, module: nn.Module, module_qualified_name: str):
                 if isinstance(module, FakeQuantize):
                     return True
                 return super().is_leaf_module(module, module_qualified_name)
+        return _trace_module(module, QuantTracer(), concrete_args)
 
-        gm = _trace_module(module, QuantTracer(), concrete_args)
-
-        gm = _eliminate_redundant_fq(gm)
-        return gm
-
-    def quantize_fx(self, module: nn.Module, qconfig_mapping, concrete_args=None):
-        class QuantTracer(Tracer):
-            def is_leaf_module(self, module: nn.Module, module_qualified_name: str):
-                if isinstance(module, FakeQuantize):
-                    return True
-                return super().is_leaf_module(module, module_qualified_name)
-
-        gm = _trace_module(module, QuantTracer(), concrete_args)
-
+    def quantize_fx(self, qconfig_mapping, gm: GraphModule):
         for node in gm.graph.nodes:
             if node.op == 'call_function':
                 if qconfig := qconfig_mapping.query_qconfig(name=node.name, node=node):
@@ -138,12 +127,17 @@ class QuantizerBase:
         gm.graph.lint()
         return GraphModule(gm, gm.graph)
 
+    def legalize_fx(self, gm: GraphModule):
+        gm = _eliminate_redundant_fq(gm)
+        return gm
+
     def quantize(self, module: nn.Module, qconfig_mapping: QconfigMapping, *, fx_quant=True, concrete_args=None):
-        module = self.quantize_module(module, "", qconfig_mapping)
+        module = self.quantize_module(qconfig_mapping, module)
 
         if fx_quant:
-            module = self.quantize_fx(module, qconfig_mapping, concrete_args)
-            module = self.legalize_fx(module, concrete_args)
+            module = self.trace_fx(module, concrete_args)
+            module = self.quantize_fx(qconfig_mapping, module)
+            module = self.legalize_fx(module)
 
         return module
 

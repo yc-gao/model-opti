@@ -68,16 +68,9 @@ def _eliminate_redundant_fq(gm: GraphModule):
             else:
                 fq_union_set[node] = node
 
-    fq_set_mapping = {}
     for k, v in fq_union_set.items():
-        if k not in fq_set_mapping:
-            fq_set_mapping[k] = []
-        fq_set_mapping[k].append(v)
-
-    for fqs in fq_set_mapping.values():
-        leading_fq = fqs[0]
-        for fq in fqs[1:]:
-            fq.replace_all_uses_with(leading_fq)
+        if k is not v:
+            k.replace_all_uses_with(v)
 
     gm.graph.eliminate_dead_code()
     gm.graph.lint()

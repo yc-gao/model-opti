@@ -1,4 +1,4 @@
 from .qconfig_mapping import QconfigMapping
 from .trt_quantizer import TrtQuantizer
 
-from .analysis import graphwise_analysis
+from .analysis import graphwise_analysis, layerwise_analysis

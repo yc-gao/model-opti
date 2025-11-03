@@ -3,6 +3,8 @@ import argparse
 
 import torch
 import torch.nn as nn
+
+
 from model_opti.quant import TrtQuantizer
 
 
@@ -22,7 +24,7 @@ class Demo(nn.Module):
 
 def parse_options():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-o', '--output', default="./output/demo.onnx")
+    parser.add_argument('-o', '--output')
     return parser.parse_args()
 
 
@@ -30,8 +32,8 @@ def main():
     options = parse_options()
 
     module = Demo()
-    torch_inputs = (torch.rand(1, 3, 224, 224).half(),)
-    module.half()
+    torch_inputs = (torch.rand(1, 3, 224, 224),)
+
     quantizer = TrtQuantizer()
     module = quantizer.quantize(module)
 
@@ -45,22 +47,9 @@ def main():
         torch.onnx.export(
             module,
             torch_inputs,
-            options.output,
-            input_names=["x"],
-            output_names=["output"]
+            options.output
         )
-        import onnx
-        from onnx import shape_inference
-        model = onnx.load(options.output)
-        model = shape_inference.infer_shapes(model)
-        from model_opti.onnx.onnx_fix import change_scale_to_fp16, remove_cast2fp16_after_dq
-        model = change_scale_to_fp16(model)
-        model = remove_cast2fp16_after_dq(model)
 
-        onnx.save(model, options.output)
-        import onnxruntime
-        sess = onnxruntime.InferenceSession(options.output, providers=["CPUExecutionProvider"])
-        sess.run(None, {"x": torch_inputs[0].numpy()})
 
 if __name__ == "__main__":
     main()

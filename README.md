@@ -1,6 +1,5 @@
 # model-opti
 
-This tool is used to fix the ONNX model issues.
 
 installation:
     ```

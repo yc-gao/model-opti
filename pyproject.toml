@@ -6,9 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "model-opti"
 version = "0.0.1"
 dependencies = [
+    "tabulate",
     "onnx",
 ]
-description = "A tool to optimize ONNX models"
 
 [project.scripts]
 onnx_fix_fp16 = "model_opti.tools.onnx_fix_fp16:main"

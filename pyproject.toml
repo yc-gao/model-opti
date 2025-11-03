@@ -12,8 +12,3 @@ dependencies = [
 
 [project.scripts]
 onnx_fix_fp16 = "model_opti.tools.onnx_fix_fp16:main"
-
-
-[tool.setuptools.packages.find]
-where = ["."]              
-include = ["model_opti*"]

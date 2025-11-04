@@ -66,23 +66,23 @@ class FakeQuantize(nn.Module):
 
         if self.fake_quant_enabled:
             if self.is_per_channel:
-                X = torch.fake_quantize_per_channel_affine(
+                Y = torch.fake_quantize_per_channel_affine(
                     X,
-                    self.scale,
+                    self.scale.float(),
                     self.zero_point,
                     self.ch_axis,
                     self.activation_post_process.quant_min,
                     self.activation_post_process.quant_max,
                 )
             else:
-                X = torch.fake_quantize_per_tensor_affine(
+                Y = torch.fake_quantize_per_tensor_affine(
                     X,
-                    self.scale,
+                    self.scale.float(),
                     self.zero_point,
                     self.activation_post_process.quant_min,
                     self.activation_post_process.quant_max,
                 )
-        return X
+        return Y.to(X)
 
     @classmethod
     def with_args(cls, **kwargs):

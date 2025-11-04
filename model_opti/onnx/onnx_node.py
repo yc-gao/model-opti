@@ -1,4 +1,4 @@
-from onnx import NodeProto
+from onnx import NodeProto, AttributeProto
 
 from .onnx_tensor import OnnxTensor
 

@@ -4,7 +4,7 @@ from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 
 from .quantizer import QuantizerBase
 from .qconfig_mapping import QconfigMapping
-from .fake_quantize import FakeQuantize
+from .tensor_quantize import TensorQuantize
 
 
 class TrtQuantizer(QuantizerBase):
@@ -14,14 +14,14 @@ class TrtQuantizer(QuantizerBase):
         qconfig_mapping.set_module(
             nn.Linear,
             {
-                'input': FakeQuantize.with_args(
+                'input': TensorQuantize.with_args(
                     observer=MinMaxObserver,
                     quant_min=-128,
                     quant_max=127,
                     dtype=torch.qint8,
                     qscheme=torch.per_tensor_symmetric,
                 ),
-                'weight': FakeQuantize.with_args(
+                'weight': TensorQuantize.with_args(
                     observer=PerChannelMinMaxObserver,
                     quant_min=-128,
                     quant_max=127,
@@ -35,14 +35,14 @@ class TrtQuantizer(QuantizerBase):
             qconfig_mapping.set_module(
                 conv,
                 {
-                    'input': FakeQuantize.with_args(
+                    'input': TensorQuantize.with_args(
                         observer=MinMaxObserver,
                         quant_min=-128,
                         quant_max=127,
                         dtype=torch.qint8,
                         qscheme=torch.per_tensor_symmetric,
                     ),
-                    'weight': FakeQuantize.with_args(
+                    'weight': TensorQuantize.with_args(
                         observer=PerChannelMinMaxObserver,
                         quant_min=-128,
                         quant_max=127,

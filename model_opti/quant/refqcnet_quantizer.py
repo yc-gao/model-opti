@@ -5,7 +5,7 @@ from .tensor_quantize import TensorQuantize
 from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 from torch.fx import Tracer, GraphModule
 
-from .quantizer import QuantizerBase
+from .quantizer_base import QuantizerBase
 from .qconfig_mapping import QconfigMapping
 from torch.ao.quantization import QConfig
 

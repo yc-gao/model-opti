@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 
-from .quantizer import QuantizerBase
+from .quantizer_base import QuantizerBase
 from .qconfig_mapping import QconfigMapping
 from .tensor_quantize import TensorQuantize
 

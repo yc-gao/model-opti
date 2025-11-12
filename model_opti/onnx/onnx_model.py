@@ -8,7 +8,14 @@ from .onnx_node import OnnxNode
 
 
 class OnnxModel:
-    def _reindex(self, model_pb: ModelProto):
+    @classmethod
+    def from_file(cls, fpath):
+        return cls(onnx.load(fpath))
+
+    def __init__(self, model_pb: ModelProto) -> None:
+        self.reindex(model_pb)
+
+    def reindex(self, model_pb: ModelProto):
         self._model_pb = model_pb
 
         self._name2vinfo = {
@@ -37,15 +44,8 @@ class OnnxModel:
             for node in self._model_pb.graph.node
         }
         self._oname2node = {
-            output: node for node in self._name2node.values() for output in node.output_names()
+            output: node for node in self._name2node.values() for output in node.output_names
         }
-
-    @classmethod
-    def from_file(cls, fpath):
-        return cls(onnx.load(fpath))
-
-    def __init__(self, model_pb: ModelProto) -> None:
-        self._reindex(model_pb)
 
     @property
     def proto(self):
@@ -111,7 +111,7 @@ class OnnxModel:
 
         model_pb = self.proto
         model_pb.graph.node[:] = [x.proto for x in sorted_nodes]
-        self._reindex(model_pb)
+        self.reindex(model_pb)
 
     def prune(self):
         inputs_visited = []
@@ -150,7 +150,7 @@ class OnnxModel:
         model_pb.graph.initializer[:] = tensor_visited
         model_pb.graph.value_info[:] = vinfo_visited
         model_pb.graph.node[:] = node_visited
-        self._reindex(model_pb)
+        self.reindex(model_pb)
 
     def extract(self, input_names, output_names):
         model_pb = ModelProto()

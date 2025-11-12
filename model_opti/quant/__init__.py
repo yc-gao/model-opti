@@ -1,3 +1,4 @@
+from .tensor_quantize import TensorQuantize
 from .qconfig_mapping import QconfigMapping
 from .trt_quantizer import TrtQuantizer
 

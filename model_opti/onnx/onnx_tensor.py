@@ -19,12 +19,12 @@ class OnnxTensor:
         return self._tensor_pb.name
 
     @property
-    def dims(self):
-        return tuple(x for x in self._tensor_pb.dims)
-
-    @property
     def data_type(self):
         return self._tensor_pb.data_type
+
+    @property
+    def dims(self):
+        return tuple(x for x in self._tensor_pb.dims)
 
     def to_numpy(self):
         return numpy_helper.to_array(self._tensor_pb)

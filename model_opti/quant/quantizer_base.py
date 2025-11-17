@@ -66,6 +66,9 @@ class QuantizerBase:
         gm = GraphModuleExpander().transform(gm)
         return gm
 
+    def quantize_fx(self, gm, qconfig_mapping):
+        return gm
+
     def legalize_fx(self, gm):
         gm = EliminateRedundantFqPass(TensorQuantize).transform(gm)
         return gm
@@ -73,11 +76,10 @@ class QuantizerBase:
     def quantize(self, module, qconfig_mapping, *, fx_quant=False, **tracer_kwargs):
         module = self.quantize_module(module, qconfig_mapping)
 
-        # TODO: impl
-        # if fx_quant:
-        #     module = self.trace_fx(module, **tracer_kwargs)
-        #     module = self.quantize_fx(qconfig_mapping, module)
-        #     module = self.legalize_fx(module)
+        if fx_quant:
+            module = self.trace_fx(module, **tracer_kwargs)
+            module = self.quantize_fx(module, qconfig_mapping)
+            module = self.legalize_fx(module)
 
         return module
 

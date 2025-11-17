@@ -33,7 +33,7 @@ class QuantizerBase:
                 setattr(module, name, new_child)
         return module
 
-    def trace_fx(self, module, concrete_args=None, leaf_modules=tuple(), module_args={}, **kwargs):
+    def trace_fx(self, module, *, concrete_args=None, leaf_modules=tuple(), module_args={}, **kwargs):
         def expand_fx_module(module, module_name='', memo=None):
             memo = memo or set()
             if module_name in memo:
@@ -73,7 +73,7 @@ class QuantizerBase:
         gm = EliminateRedundantFqPass(TensorQuantize).transform(gm)
         return gm
 
-    def quantize(self, module, qconfig_mapping, *, fx_quant=False, **tracer_kwargs):
+    def quantize(self, module, qconfig_mapping, *, fx_quant=True, **tracer_kwargs):
         module = self.quantize_module(module, qconfig_mapping)
 
         if fx_quant:

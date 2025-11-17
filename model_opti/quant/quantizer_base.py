@@ -3,7 +3,7 @@ from torch.fx import Tracer, GraphModule
 
 from .tensor_quantizer import TensorQuantize
 from .linearlike_quantizer import LinearLikeQuantizer
-from .fx_pass import GraphModuleExpander
+from .fx_pass import GraphModuleExpander, EliminateRedundantFqPass
 
 
 class QuantizerBase:
@@ -64,6 +64,10 @@ class QuantizerBase:
         gm = GraphModule(tracer.root, graph, module.__class__.__name__)
 
         gm = GraphModuleExpander().transform(gm)
+        return gm
+
+    def legalize_fx(self, gm):
+        gm = EliminateRedundantFqPass(TensorQuantize).transform(gm)
         return gm
 
     def quantize(self, module, qconfig_mapping, *, fx_quant=False, **tracer_kwargs):

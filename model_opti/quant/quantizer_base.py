@@ -33,7 +33,7 @@ class QuantizerBase:
                 setattr(module, name, new_child)
         return module
 
-    def trace_fx(self, module, concrete_args=None, **kwargs):
+    def trace_fx(self, module, concrete_args=None, leaf_modules=tuple(), **kwargs):
         def expand_fx_module(module, module_name='', memo=None):
             memo = memo or set()
             if module_name in memo:
@@ -54,6 +54,8 @@ class QuantizerBase:
 
         class QuantTracer(Tracer):
             def is_leaf_module(self, m, module_qualified_name: str):
+                if isinstance(m, leaf_modules):
+                    return True
                 if isinstance(m, GraphModule):
                     return True
                 return super().is_leaf_module(m, module_qualified_name)

@@ -6,7 +6,7 @@ from .linearlike_quantizer import LinearLikeQuantizer
 from .fx_pass import GraphModuleExpander, EliminateRedundantFqPass
 
 
-class QuantizerBase:
+class ModuleQuantizer:
     _quantizer_mapping = {
         nn.Linear: LinearLikeQuantizer,
         nn.Conv1d: LinearLikeQuantizer,

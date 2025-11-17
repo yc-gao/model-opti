@@ -6,7 +6,7 @@ import torch.nn as nn
 from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 
 
-from model_opti.quant import TensorQuantize, QconfigMapping, QuantizerBase
+from model_opti.quant import TensorQuantize, QconfigMapping, ModuleQuantizer
 
 
 class Demo(nn.Module):
@@ -61,7 +61,7 @@ def main():
     torch_inputs = (torch.rand(1, 3, 224, 224),)
 
     qconfig_mapping = create_quantizer()
-    quantizer = QuantizerBase()
+    quantizer = ModuleQuantizer()
     module = quantizer.quantize(module, qconfig_mapping)
 
     # do calibration

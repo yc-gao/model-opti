@@ -33,7 +33,7 @@ class QuantizerBase:
                 setattr(module, name, new_child)
         return module
 
-    def trace_fx(self, module, concrete_args=None, leaf_modules=tuple(), **kwargs):
+    def trace_fx(self, module, concrete_args=None, leaf_modules=tuple(), module_args={}, **kwargs):
         def expand_fx_module(module, module_name='', memo=None):
             memo = memo or set()
             if module_name in memo:
@@ -41,7 +41,7 @@ class QuantizerBase:
             memo.add(module_name)
 
             if hasattr(module, 'trace_fx'):
-                return module.trace_fx()
+                return module.trace_fx(concrete_args=module_args.get(module_name))
 
             for name, child in module.named_children():
                 submodule_name = (

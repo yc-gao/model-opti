@@ -11,4 +11,5 @@ dependencies = [
 ]
 
 [project.scripts]
+onnx_clip = "model_opti.tools.onnx_clip:main"
 onnx_fix_fp16 = "model_opti.tools.onnx_fix_fp16:main"

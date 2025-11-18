@@ -23,7 +23,7 @@ class OnnxTensor:
         return self._tensor_pb.data_type
 
     @property
-    def dims(self):
+    def shape(self):
         return tuple(x for x in self._tensor_pb.dims)
 
     def to_numpy(self):

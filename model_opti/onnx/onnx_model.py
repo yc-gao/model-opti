@@ -1,5 +1,6 @@
 import onnx
 from onnx import ModelProto
+from onnx.utils import Extractor
 
 from .onnx_tensor import OnnxTensor
 from .onnx_node import OnnxNode
@@ -21,6 +22,9 @@ class OnnxModel:
             node.name: OnnxNode(node)
             for node in self._model_pb.graph.node
         }
+
+    def to_file(self, fpath):
+        onnx.save(self._model_pb, fpath)
 
     @property
     def proto(self):
@@ -53,3 +57,8 @@ class OnnxModel:
     @property
     def nodes(self):
         return self._name2node.values()
+
+    def extract(self, input_names: list[str], output_names: list[str]):
+        e = Extractor(self._model_pb)
+        extracted = e.extract_model(input_names, output_names)
+        return OnnxModel(extracted)

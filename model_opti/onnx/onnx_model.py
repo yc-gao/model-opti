@@ -10,10 +10,11 @@ from .onnx_node import OnnxNode
 class OnnxModel:
     @classmethod
     def from_file(cls, fpath, infer_shapes: bool = False):
-        return cls(onnx.load(fpath))
+        return cls(onnx.load(fpath), infer_shapes)
 
     def __init__(self, model_pb: ModelProto, infer_shapes: bool = False) -> None:
-        model_pb = shape_inference.infer_shapes(model_pb)
+        if infer_shapes:
+            model_pb = shape_inference.infer_shapes(model_pb)
         self._model_pb = model_pb
 
         self._name2tensor = {

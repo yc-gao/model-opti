@@ -17,7 +17,7 @@ def parse_options():
 
 def main():
     options = parse_options()
-    onnx_model = OnnxModel.from_file(options.onnx_file)
+    onnx_model = OnnxModel.from_file(options.onnx_file, True)
     if options.output:
         onnx_model.extract(options.input_names,
                            options.output_names).to_file(options.output)

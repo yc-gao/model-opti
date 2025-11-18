@@ -1,6 +1,7 @@
 import onnx
 from onnx import ModelProto
 from onnx.utils import Extractor
+import onnx.shape_inference as shape_inference
 
 from .onnx_tensor import OnnxTensor
 from .onnx_node import OnnxNode
@@ -8,10 +9,11 @@ from .onnx_node import OnnxNode
 
 class OnnxModel:
     @classmethod
-    def from_file(cls, fpath):
+    def from_file(cls, fpath, infer_shapes: bool = False):
         return cls(onnx.load(fpath))
 
-    def __init__(self, model_pb: ModelProto) -> None:
+    def __init__(self, model_pb: ModelProto, infer_shapes: bool = False) -> None:
+        model_pb = shape_inference.infer_shapes(model_pb)
         self._model_pb = model_pb
 
         self._name2tensor = {

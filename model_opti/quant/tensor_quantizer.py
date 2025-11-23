@@ -4,14 +4,6 @@ import torch
 import torch.nn as nn
 
 
-def _is_per_channel(qscheme) -> bool:
-    return qscheme in [
-        torch.per_channel_symmetric,
-        torch.per_channel_affine,
-        torch.per_channel_affine_float_qparams,
-    ]
-
-
 class TensorQuantize(nn.Module):
     def __init__(self, observer, **observer_kwargs) -> None:
         super().__init__()
@@ -27,7 +19,10 @@ class TensorQuantize(nn.Module):
             if hasattr(self.activation_post_process, "ch_axis")
             else -1
         )
-        self.is_per_channel = _is_per_channel(self.qscheme)
+
+        self.is_per_channel = self.qscheme in (torch.per_channel_symmetric,
+                                               torch.per_channel_affine,
+                                               torch.per_channel_affine_float_qparams)
 
         self.observer_enabled = True
         self.fake_quant_enabled = True

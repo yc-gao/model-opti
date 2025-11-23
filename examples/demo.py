@@ -5,7 +5,6 @@ import torch
 import torch.nn as nn
 from torch.ao.quantization import MinMaxObserver, PerChannelMinMaxObserver
 
-
 from model_opti.quant import TensorQuantize, QconfigMapping, ModuleQuantizer
 
 

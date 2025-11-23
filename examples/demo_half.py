@@ -49,16 +49,15 @@ def create_quantizer():
 
 def parse_options():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-o', '--output', default="./output/demo.onnx")
+    parser.add_argument('-o', '--output')
     return parser.parse_args()
 
 
 def main():
     options = parse_options()
 
-    module = Demo()
+    module = Demo().half()
     torch_inputs = (torch.rand(1, 3, 224, 224).half(),)
-    module.half()
 
     qconfig_mapping = create_quantizer()
     quantizer = ModuleQuantizer()

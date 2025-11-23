@@ -26,7 +26,7 @@ class GraphModuleExpander:
                     sub_node,
                     lambda n: value_remap[n])
                 value_remap[sub_node] = new_node
-                if sub_node.op in ('get_attr', 'call_module', 'call_method'):
+                if new_node.op in ('get_attr', 'call_module', 'call_method'):
                     new_node.target = f'{node.target}.{new_node.target}'
 
     def transform(self, gm):
@@ -36,4 +36,5 @@ class GraphModuleExpander:
 
         gm.graph.lint()
         gm.graph.eliminate_dead_code()
+        gm.recompile()
         return gm

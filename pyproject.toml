@@ -11,6 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
+onnx_opt = "model_opti.tools.onnx_opt:main"
 onnx_infer_shape = "model_opti.tools.onnx_infer_shape:main"
 onnx_clip = "model_opti.tools.onnx_clip:main"
 onnx_version_converter = "model_opti.tools.onnx_version_converter:main"

@@ -25,6 +25,10 @@ class OnnxModel:
             node.name: OnnxNode(node)
             for node in self._model_pb.graph.node
         }
+        self._name2vinfo = {
+            vinfo.name: vinfo
+            for vinfo in self._model_pb.graph.value_info
+        }
 
     def to_file(self, fpath):
         onnx.save(self._model_pb, fpath)
@@ -60,6 +64,9 @@ class OnnxModel:
     @property
     def nodes(self):
         return self._name2node.values()
+
+    def get_vinfo(self, name):
+        return self._name2vinfo.get(name)
 
     def extract(self, input_names: list[str], output_names: list[str]):
         e = Extractor(self._model_pb)

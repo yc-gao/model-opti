@@ -36,4 +36,6 @@ class _:
                     output_name)
                 model_pb.graph.initializer.append(tensor)
 
-        return OnnxModel(model_pb)
+        model = OnnxModel(model_pb)
+        model = model.extract(model.input_names, model.output_names)
+        return model

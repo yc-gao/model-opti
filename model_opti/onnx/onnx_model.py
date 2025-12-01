@@ -68,6 +68,9 @@ class OnnxModel:
     def get_vinfo(self, name):
         return self._name2vinfo.get(name)
 
+    def get_tensor(self, name):
+        return self._name2tensor.get(name)
+
     def extract(self, input_names: list[str], output_names: list[str]):
         e = Extractor(self._model_pb)
         extracted = e.extract_model(input_names, output_names)

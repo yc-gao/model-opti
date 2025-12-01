@@ -1,7 +1,7 @@
 import onnx.shape_inference as shape_inference
 
 from ..onnx_model import OnnxModel
-from ..pass_registry import add_optimizer
+from .pass_registry import add_optimizer
 
 
 @add_optimizer("infer-shape")

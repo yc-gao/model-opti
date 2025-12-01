@@ -2,7 +2,7 @@ import numpy as np
 from onnx import numpy_helper
 
 from ..onnx_model import OnnxModel
-from ..pass_registry import add_optimizer
+from .pass_registry import add_optimizer
 
 
 @add_optimizer("convert-shape-to-initializer")

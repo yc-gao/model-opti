@@ -7,13 +7,18 @@ from .pass_registry import add_optimizer
 @add_optimizer("eliminate-tensor-quantize")
 class EliminateTensorQuantize:
     def apply(self, model: OnnxModel):
-        q_vals = [
-            node.output_names[0]
+        q_nodes = [
+            node
             for node in model.nodes
             if node.op_type == 'QuantizeLinear'
             and model.get_tensor(node.input_names[0])
         ]
-        new_model = model.extract([], q_vals)
+        new_model = model.extract(
+            [],
+            [
+                node.output_names[0] for node in q_nodes
+            ]
+        )
 
         import onnxruntime as ort
         sess = ort.InferenceSession(
@@ -26,4 +31,7 @@ class EliminateTensorQuantize:
         for output_node, val in zip(sess.get_outputs(), outputs):
             model.proto.graph.initializer.append(
                 numpy_helper.from_array(val, output_node.name))
+
+        for node in q_nodes:
+            model.proto.graph.node.remove(node.proto)
         return model.extract(model.input_names, model.output_names)

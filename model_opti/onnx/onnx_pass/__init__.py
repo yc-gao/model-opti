@@ -9,3 +9,4 @@ from . import eliminate_deadend
 from . import fuse_bn_into_conv
 from . import fuse_matmul_add_into_gemm
 from . import convert_1x1conv_to_matmul
+from . import topo_sort

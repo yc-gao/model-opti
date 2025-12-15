@@ -6,3 +6,5 @@ from . import eliminate_tensor_quantize
 from . import eliminate_identity
 from . import eliminate_shape
 from . import eliminate_deadend
+from . import fuse_bn_into_conv
+from . import fuse_matmul_add_into_gemm

@@ -45,7 +45,7 @@ class FuseConvConstMul:
                 scale_val = 1.0 / scale_val
             
             conv_weight = model.get_tensor(conv_node.input_names[1]).to_numpy()
-            conv_bias = np.zeros(conv_weight.shape[1]).astype(conv_weight.dtype)
+            conv_bias = np.zeros(conv_weight.shape[0]).astype(conv_weight.dtype)
             if len(conv_node.input_names) > 2:
                 conv_bias_tensor = model.get_tensor(conv_node.input_names[2])
                 conv_bias = conv_bias_tensor.to_numpy()

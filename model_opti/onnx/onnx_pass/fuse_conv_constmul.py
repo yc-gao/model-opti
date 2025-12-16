@@ -60,9 +60,8 @@ class FuseConvConstMul:
                 inputs=[conv_node.input_names[0], new_conv_weight_tensor.name, new_conv_bias_tensor.name],
                 outputs=[node.output_names[0]]
             )
-            model.proto.graph.node.insert(model.proto.graph.node.index(conv_node.proto), new_conv_node)
-
-            model.proto.graph.initializer.remove(scale_tensor_name)
+            node_list = list(model.proto.graph.node)
+            model.proto.graph.node.insert(node_list.index(conv_node.proto), new_conv_node)
             model.proto.graph.node.remove(node.proto)
 
             self._fused_count += 1

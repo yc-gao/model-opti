@@ -63,14 +63,12 @@ class _:
             if any([x != 1 for x in weight_tensor.shape[2:]]):
                 continue
 
-            model_pb.graph.node.remove(node.proto)
-
-            model_pb.graph.initializer.remove(weight_tensor.proto)
             model_pb.graph.initializer.append(
                 numpy_helper.from_array(
                     weight_tensor.to_numpy().reshape(weight_tensor.shape[:2]),
                     weight_tensor.name)
             )
+            model_pb.graph.initializer.remove(weight_tensor.proto)
 
             # insert input reshape
             new_x_tensor = self.insert_reshape(
@@ -84,6 +82,7 @@ class _:
             matmul_node = helper.make_node('MatMul', [weight_tensor.name, new_x_tensor], [
                                            self.get_name(model, node.name)])
             model_pb.graph.node.append(matmul_node)
+            model_pb.graph.node.remove(node.proto)
 
             # insert output reshape
             self.insert_reshape(

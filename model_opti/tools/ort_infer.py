@@ -53,8 +53,7 @@ def parse_options():
     parser.add_argument('--input', dest='inputs', action='append', default=[])
     parser.add_argument('--input-dir')
 
-    parser.add_argument('--output', dest='outputs',
-                        action='append', default=[])
+    parser.add_argument('--output', dest='outputs', action='append', default=[])
     parser.add_argument('--output-dir')
 
     parser.add_argument('-m', '--model')

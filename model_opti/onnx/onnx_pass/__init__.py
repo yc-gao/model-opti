@@ -6,3 +6,4 @@ from . import eliminate_tensor_quantize
 from . import eliminate_identity
 from . import eliminate_shape
 from . import eliminate_deadend
+from . import fuse_conv_constmul

@@ -28,6 +28,12 @@ class OnnxModel:
         self._name2vinfo = {
             vinfo.name: vinfo
             for vinfo in self._model_pb.graph.value_info
+        } | {
+            vinfo.name: vinfo
+            for vinfo in self._model_pb.graph.input
+        } | {
+            vinfo.name: vinfo
+            for vinfo in self._model_pb.graph.output
         }
 
     def to_file(self, fpath):

@@ -1,9 +1,9 @@
-from ..onnx_model import OnnxModel
-from .pass_registry import add_optimizer
 import numpy as np
 from onnx import helper
 import onnx.numpy_helper as numpy_helper
 
+from ..onnx_model import OnnxModel
+from .pass_registry import add_optimizer
 
 @add_optimizer("fuse-conv-constmul")
 class FuseConvConstMul:
@@ -47,22 +47,12 @@ class FuseConvConstMul:
             conv_weight = model.get_tensor(conv_node.input_names[1]).to_numpy()
             conv_bias = np.zeros(conv_weight.shape[0]).astype(conv_weight.dtype)
             if len(conv_node.input_names) > 2:
-                conv_bias_tensor = model.get_tensor(conv_node.input_names[2])
-                conv_bias = conv_bias_tensor.to_numpy()
+                conv_bias = model.get_tensor(conv_node.input_names[2]).to_numpy()
+
             new_conv_weight = conv_weight * scale_val
             new_conv_bias = conv_bias * scale_val
-
-            proto_nodes = model.proto.graph.node
-            try:
-                idx = list(proto_nodes).index(node.proto)
-            except ValueError:
-                idx = None
-            if idx is None:
-                model.proto.graph.node.remove(node.proto)
-
-            new_conv_weight_tensor = numpy_helper.from_array(new_conv_weight, name=self.get_name(model, node.name))
-            new_conv_bias_tensor = numpy_helper.from_array(new_conv_bias, name=self.get_name(model, node.name))
-
+            new_conv_weight_tensor = numpy_helper.from_array(new_conv_weight, name=self.get_name(model, conv_node.name))
+            new_conv_bias_tensor = numpy_helper.from_array(new_conv_bias, name=self.get_name(model, conv_node.name))
             model.proto.graph.initializer.extend([new_conv_weight_tensor, new_conv_bias_tensor])
 
             new_conv_node = helper.make_node(
@@ -70,13 +60,10 @@ class FuseConvConstMul:
                 inputs=[conv_node.input_names[0], new_conv_weight_tensor.name, new_conv_bias_tensor.name],
                 outputs=[node.output_names[0]]
             )
+            model.proto.graph.node.insert(model.proto.graph.node.index(conv_node.proto), new_conv_node)
 
-            # Insert at the original position so consumers appear after this node.
-            if idx is not None:
-                del proto_nodes[idx]
-                proto_nodes.insert(idx, new_conv_node)
-            else:
-                proto_nodes.append(new_conv_node)
+            model.proto.graph.initializer.remove(scale_tensor_name)
+            model.proto.graph.node.remove(node.proto)
 
             self._fused_count += 1
         print(f"Fused {self._fused_count} Conv+Mul into Conv.")

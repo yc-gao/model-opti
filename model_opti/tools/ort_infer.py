@@ -6,6 +6,7 @@ import onnx
 import onnxruntime as ort
 import numpy as np
 
+
 class Config:
     def __init__(self, options):
         self.workdir = options.workdir
@@ -38,6 +39,12 @@ class Config:
             return ret
         return os.path.join(self.output_dir or self.workdir, f'{name}.npy')
 
+    def get_dtype(self, ort_type):
+        dtype_mapping = {
+            'tensor(float)': np.float32
+        }
+        return dtype_mapping[ort_type]
+
 
 def parse_options():
     parser = argparse.ArgumentParser()
@@ -50,6 +57,7 @@ def parse_options():
     parser.add_argument('--output-dir')
 
     parser.add_argument('-m', '--model')
+
     return Config(parser.parse_args())
 
 
@@ -61,14 +69,17 @@ def main():
         providers=['CUDAExecutionProvider', 'CPUExecutionProvider']
     )
     inputs = {
-        inode.name: np.load(cfg.get_input(inode.name))
+        inode.name: np.fromfile(
+            cfg.get_input(inode.name),
+            dtype=cfg.get_dtype(inode.type)
+        ).reshape(inode.shape)
         for inode in ort_sess.get_inputs()
     }
     outputs = ort_sess.run(None, inputs)
 
     for onode, output in zip(ort_sess.get_outputs(), outputs):
         if output_file := cfg.get_output(onode.name):
-            np.save(output_file, output)
+            output.tofile(output_file)
 
 
 if __name__ == "__main__":

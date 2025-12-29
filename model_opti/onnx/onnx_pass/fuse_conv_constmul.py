@@ -28,10 +28,10 @@ class FuseConvConstMul:
         for node in model.nodes:
             if node.op_type not in ('Mul', 'Div'):
                 continue
-            (conv_node_name, scale_tensor_name) = node.input_names
+            (conv_node_name, scale_tensor_name) = node.input_names[:2]
             conv_node = output2node.get(conv_node_name)
             if not conv_node:
-                (scale_tensor_name, conv_node_name) = node.input_names
+                (scale_tensor_name, conv_node_name) = node.input_names[:2]
             conv_node = output2node.get(conv_node_name)
             if not conv_node or conv_node.op_type != 'Conv':
                 continue

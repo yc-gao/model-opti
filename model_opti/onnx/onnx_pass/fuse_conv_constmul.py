@@ -5,6 +5,8 @@ import onnx.numpy_helper as numpy_helper
 from ..onnx_model import OnnxModel
 from .pass_registry import add_optimizer
 
+
+# TODO: review
 @add_optimizer("fuse-conv-constmul")
 class FuseConvConstMul:
     def __init__(self):

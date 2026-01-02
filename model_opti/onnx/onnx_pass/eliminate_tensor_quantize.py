@@ -32,6 +32,4 @@ class EliminateTensorQuantize:
             model.proto.graph.initializer.append(
                 numpy_helper.from_array(val, output_node.name))
 
-        for node in q_nodes:
-            model.proto.graph.node.remove(node.proto)
-        return model.extract(model.input_names, model.output_names)
+        return OnnxModel(model.proto)

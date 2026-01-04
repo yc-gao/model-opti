@@ -15,9 +15,13 @@ class _:
             for output_name in node.output_names
         }
         sorted_nodes = []
+        sorted_tensors = []
 
         def dfs(output_name):
-            if node := output2node.get(output_name):
+            if tensor := model.get_tensor(output_name):
+                if tensor not in sorted_tensors:
+                    sorted_tensors.append(tensor)
+            elif node := output2node.get(output_name):
                 if node not in sorted_nodes:
                     for input_name in node.input_names:
                         dfs(input_name)
@@ -26,5 +30,11 @@ class _:
         for output_name in model.output_names:
             dfs(output_name)
 
-        model_pb.graph.node[:] = [node.proto for node in sorted_nodes]
+        del model_pb.graph.node[:]
+        model_pb.graph.node.extend([node.proto for node in sorted_nodes])
+
+        del model_pb.graph.initializer[:]
+        model_pb.graph.initializer.extend([
+            tensor.proto for tensor in sorted_tensors
+        ])
         return OnnxModel(model_pb)

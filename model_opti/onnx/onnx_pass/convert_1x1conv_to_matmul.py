@@ -9,6 +9,7 @@ from ..onnx_model import OnnxModel
 from .pass_registry import add_optimizer
 
 
+# TODO: review
 @add_optimizer("convert-1x1conv-to-matmul")
 class _:
     def __init__(self):

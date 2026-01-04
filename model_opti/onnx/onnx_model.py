@@ -17,14 +17,22 @@ class OnnxModel:
             model_pb = shape_inference.infer_shapes(model_pb)
         self._model_pb = model_pb
 
+        self._tensors = [
+            OnnxTensor(initializer) for initializer in self._model_pb.graph.initializer
+        ]
         self._name2tensor = {
-            initializer.name: OnnxTensor(initializer)
-            for initializer in self._model_pb.graph.initializer
+            tensor.name: tensor
+            for tensor in self._tensors
         }
+
+        self._nodes = [
+            OnnxNode(node) for node in self._model_pb.graph.node
+        ]
         self._name2node = {
-            node.name: OnnxNode(node)
-            for node in self._model_pb.graph.node
+            node.name: node
+            for node in self._nodes
         }
+
         self._name2vinfo = {
             vinfo.name: vinfo
             for vinfo in self._model_pb.graph.value_info
@@ -65,17 +73,20 @@ class OnnxModel:
 
     @property
     def tensors(self):
-        return self._name2tensor.values()
+        return tuple(self._tensors)
 
     @property
     def nodes(self):
-        return self._name2node.values()
+        return tuple(self._nodes)
 
     def get_vinfo(self, name):
         return self._name2vinfo.get(name)
 
     def get_tensor(self, name):
         return self._name2tensor.get(name)
+
+    def get_node(self, name):
+        return self._name2node.get(name)
 
     def extract(self, input_names: list[str], output_names: list[str]):
         e = Extractor(self._model_pb)

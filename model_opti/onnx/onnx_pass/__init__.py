@@ -1,5 +1,6 @@
 from .pass_registry import add_optimizer, find_optimizer, list_optimizers, apply_optimizers
 
+from . import fix_empty_name
 from . import infer_shape
 from . import eliminate_cast
 from . import eliminate_tensor_quantize

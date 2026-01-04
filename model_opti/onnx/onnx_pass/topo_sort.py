@@ -30,8 +30,11 @@ class _:
         for output_name in model.output_names:
             dfs(output_name)
 
-        model_pb.graph.node[:] = [node.proto for node in sorted_nodes]
-        model_pb.graph.initializer[:] = [
+        del model_pb.graph.node[:]
+        model_pb.graph.node.extend([node.proto for node in sorted_nodes])
+
+        del model_pb.graph.initializer[:]
+        model_pb.graph.initializer.extend([
             tensor.proto for tensor in sorted_tensors
-        ]
+        ])
         return OnnxModel(model_pb)
